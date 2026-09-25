@@ -1,59 +1,115 @@
-# Pedidos360Front
+# Pedidos360 · Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.0.
+Frontend de la evaluación **EP1 · DSY1107 Desarrollo Cloud Native I (DuocUC)**.
+Pedidos360 es una tienda de fauna: el usuario busca una especie por su nombre en inglés, ve su ficha
+(taxonomía, hábitat, dieta, velocidad, ubicaciones) y hace un pedido.
 
-## Development server
+- **Angular 22** standalone (signals, `@if`/`@for`, rutas con `loadComponent`), sin SSR.
+- **Identidad:** Amazon Cognito Managed Login con OAuth 2.0 **Authorization Code + PKCE**, gestionado por **AWS Amplify 6**.
+- **API:** AWS API Gateway (REST) → `ms-catalogo` y `ms-pedidos` (Spring Boot), que validan el access token.
+- **Despliegue:** build estático en **S3** detrás de **CloudFront** (HTTPS).
 
-To start a local development server, run:
+## Estructura
 
-```bash
-ng serve
+```
+src/
+├─ environments/                 environment.ts (producción) y environment.development.ts
+├─ main.ts                       Amplify.configure(...) + enable-oauth-listener, luego bootstrap
+└─ app/
+   ├─ app.*                      barra de navegación + <router-outlet>
+   ├─ app.routes.ts              rutas lazy y guards
+   ├─ core/
+   │  ├─ sesion.service.ts       ÚNICO lugar que usa Amplify (login, registro, logout, estado)
+   │  ├─ auth.interceptor.ts     agrega Authorization: Bearer solo a environment.apiUrl
+   │  ├─ guards.ts               authGuard y adminGuard
+   │  ├─ mensaje-error.ts        mensajeDeError(HttpErrorResponse)
+   │  ├─ catalogo.service.ts     buscar, especies, publicar
+   │  ├─ pedidos.service.ts      listar, comprar, eliminar
+   │  └─ modelos.ts              contratos de la API
+   ├─ compartido/                ficha de un animal y pipes (CLP, fecha)
+   └─ paginas/                   inicio, buscar, tienda, mis-pedidos, admin, sesion
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+| Ruta           | Acceso              | Qué hace                                                                                 |
+| -------------- | ------------------- | ---------------------------------------------------------------------------------------- |
+| `/inicio`      | pública             | Presentación, "Iniciar sesión" y "Crear cuenta"; con sesión, accesos a la tienda         |
+| `/buscar`      | sesión              | Busca fichas (`GET /animales/buscar`); un ADMIN publica en la tienda (`POST /especies`) |
+| `/tienda`      | sesión              | Especies a la venta, precio CLP, stock y compra de 1 a 5 unidades (`POST /pedidos`)      |
+| `/mis-pedidos` | sesión              | Tabla de pedidos propios (`GET /pedidos`)                                               |
+| `/admin`       | sesión + grupo ADMIN | Todos los pedidos y eliminación con confirmación (`DELETE /pedidos/{id}`)             |
+| `/sesion`      | sesión              | Datos del token, payload decodificado y prueba de la API con y sin `Authorization`      |
 
-## Code scaffolding
+> Los guards y el interceptor **no son seguridad**: solo mejoran la experiencia. La protección real
+> está en API Gateway (authorizer de Cognito) y en Spring (validación del JWT, scopes y grupo ADMIN).
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## 1. Reemplazar los placeholders
+
+Edita **los dos** archivos de `src/environments/`:
+
+- `environment.development.ts` → se usa con `ng serve` (redirect `http://localhost:4200`).
+- `environment.ts` → se usa en el build de producción (redirect `https://REEMPLAZAR_CLOUDFRONT`).
+
+| Placeholder                          | De dónde sale                                                                                           | Ejemplo                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `us-east-1_REEMPLAZAR_USER_POOL_ID`  | Cognito → User pools → *tu pool* → **User pool ID**                                                     | `us-east-1_AbCdEf123`                                            |
+| `REEMPLAZAR_CLIENT_ID`               | Cognito → *tu pool* → App integration → App clients → **Client ID** (app client **público, sin secreto**) | `4k2j3h5g6f7d8s9a0p1o2i3u4y`                                     |
+| `REEMPLAZAR_DOMINIO.auth.us-east-1.amazoncognito.com` | Cognito → *tu pool* → Branding → **Domain** (sin `https://`)                           | `pedidos360-demo.auth.us-east-1.amazoncognito.com`               |
+| `REEMPLAZAR_API_ID`                  | API Gateway → *tu API* → Stages → `prod` → **Invoke URL**                                               | `https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com/prod/api` |
+| `REEMPLAZAR_CLOUDFRONT`              | CloudFront → *tu distribución* → **Distribution domain name**                                           | `https://d111111abcdef8.cloudfront.net`                          |
+
+Los `scopes` ya vienen configurados: `openid`, `email`, `profile`, `pedidos360-api/read`, `pedidos360-api/write`.
+
+Configuración que tiene que coincidir en AWS:
+
+- **App client de Cognito:** flujo *Authorization code grant*, los 5 scopes anteriores habilitados,
+  y en **Allowed callback URLs** y **Allowed sign-out URLs** exactamente `http://localhost:4200` y
+  `https://<tu-cloudfront>` (sin `/` final, igual que en los environments).
+- **CORS en API Gateway:** permitir el origen `http://localhost:4200` y el de CloudFront, el header
+  `Authorization` y los métodos `GET, POST, DELETE, OPTIONS`. Agrega también las cabeceras CORS en las
+  **Gateway Responses** `DEFAULT_4XX`/`DEFAULT_5XX`; si no, el navegador oculta el 401 y la app muestra
+  "No se pudo conectar con la API (revisa CORS o tu conexión)".
+
+## 2. Correr en local
+
+Requisitos: Node.js **22.22.3+ o 24.15+** (lo exige Angular CLI 22) y npm.
 
 ```bash
-ng generate component component-name
+npm install
+npm start            # ng serve → http://localhost:4200
+npm test             # ng test (Vitest)
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## 3. Build y despliegue en S3 + CloudFront
 
 ```bash
-ng generate --help
+npm run build        # producción: usa src/environments/environment.ts
+aws s3 sync dist/pedidos360-front/browser s3://BUCKET --delete
+aws cloudfront create-invalidation --distribution-id DISTRIBUTION_ID --paths "/*"
 ```
 
-## Building
+Como es una SPA, configura en CloudFront **Error pages** para que los códigos `403` y `404` respondan
+`/index.html` con código `200` (así funcionan las recargas en `/tienda`, `/admin`, etc.).
 
-To build the project run:
+## 4. Evidencia para la demo (DevTools → Network)
 
-```bash
-ng build
-```
+1. **Iniciar sesión** → petición a `https://<dominio>/oauth2/authorize` con
+   `response_type=code`, `code_challenge=...`, **`code_challenge_method=S256`** y **`state=...`**.
+2. Al volver a la app con `?code=...&state=...`, Amplify hace `POST https://<dominio>/oauth2/token`:
+   en *Payload* aparecen `grant_type=authorization_code`, `code` y **`code_verifier`** (no hay client secret).
+3. Llamadas a la API (`.../prod/api/especies`, `/pedidos`, `/animales/buscar`) con el header
+   **`Authorization: Bearer eyJ...`** (pestaña *Headers → Request Headers*).
+4. **Ninguna llamada directa a `api-ninjas.com`**: filtra por `ninjas` en Network y no debe aparecer
+   nada; las fichas llegan a través de `ms-catalogo`.
+5. En **Mi sesión** (`/sesion`): payload decodificado del access token (`username`, `cognito:groups`,
+   `scope`, `exp`) y los botones de prueba: `GET /especies` **con** Authorization → `200`,
+   **sin** Authorization → `401`.
+6. Opcional: un usuario sin grupo ADMIN no ve "Administración"; si fuerza `/admin` vuelve a `/tienda`,
+   y aunque llame a la API directamente, `DELETE /pedidos/{id}` responde `403`.
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Notas
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- "Crear cuenta" abre `https://<dominio>/signup` de Managed Login. Tras confirmar la cuenta, Cognito
+  vuelve a la app; el usuario pulsa **Iniciar sesión** (la sesión de Cognito ya existe, así que entra
+  directo) y el canje se hace con PKCE.
+- Los tokens los guarda Amplify en `localStorage` y `fetchAuthSession` los renueva con el refresh token
+  cuando expiran.
