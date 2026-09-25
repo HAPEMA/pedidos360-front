@@ -1,1 +1,279 @@
-/* You can add global styles to this file, and also import other style files */
+/* Estilos globales de Pedidos360: sencillos, responsive y accesibles. */
+:root {
+  --color-primario: #1f7a55;
+  --color-primario-oscuro: #145239;
+  --color-fondo: #f5f7f4;
+  --color-superficie: #ffffff;
+  --color-texto: #1d2320;
+  --color-texto-suave: #55605a;
+  --color-borde: #d5ddd8;
+  --color-error: #b3261e;
+  --color-error-fondo: #fdecea;
+  --color-exito: #1b6b3a;
+  --color-exito-fondo: #e6f4ea;
+  --color-foco: #f0a500;
+  --radio: 10px;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.5;
+  color: var(--color-texto);
+  background: var(--color-fondo);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+a {
+  color: var(--color-primario-oscuro);
+}
+
+/* Foco siempre visible para navegación con teclado. */
+:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.contenedor {
+  width: min(1100px, 100% - 2rem);
+  margin-inline: auto;
+}
+
+/* Botones */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.55rem 1.1rem;
+  border-radius: var(--radio);
+  border: 2px solid var(--color-primario);
+  background: var(--color-primario);
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+}
+.boton:hover:not(:disabled) {
+  background: var(--color-primario-oscuro);
+  border-color: var(--color-primario-oscuro);
+}
+.boton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.boton--secundario {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+.boton--secundario:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: currentColor;
+}
+main .boton--secundario {
+  color: var(--color-primario-oscuro);
+}
+main .boton--secundario:hover:not(:disabled) {
+  background: var(--color-exito-fondo);
+}
+.boton--peligro {
+  background: var(--color-error);
+  border-color: var(--color-error);
+}
+.boton--peligro:hover:not(:disabled) {
+  background: #8c1d18;
+  border-color: #8c1d18;
+}
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+/* Formularios */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.campo label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+input,
+select {
+  font: inherit;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #8a968f;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--color-texto);
+  min-width: 0;
+}
+.ayuda {
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+  margin: 0.25rem 0 0;
+}
+
+/* Mensajes */
+.mensaje {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radio);
+  margin: 1rem 0;
+  border-left: 5px solid;
+}
+.mensaje--error {
+  background: var(--color-error-fondo);
+  border-color: var(--color-error);
+  color: #6b1712;
+}
+.mensaje--exito {
+  background: var(--color-exito-fondo);
+  border-color: var(--color-exito);
+  color: #10431f;
+}
+.mensaje--info {
+  background: var(--color-superficie);
+  border-color: var(--color-borde);
+  color: var(--color-texto-suave);
+}
+.cargando::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.5rem;
+  vertical-align: -0.15em;
+  border: 3px solid var(--color-borde);
+  border-top-color: var(--color-primario);
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cargando::before {
+    animation: none;
+  }
+}
+
+/* Tarjetas */
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+.tarjeta {
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.tarjeta h2,
+.tarjeta h3 {
+  margin: 0;
+}
+.tarjeta__pie {
+  margin-top: auto;
+  border-top: 1px solid var(--color-borde);
+  padding-top: 0.75rem;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-exito-fondo);
+  color: var(--color-exito);
+  vertical-align: middle;
+}
+.badge--admin {
+  background: var(--color-foco);
+  color: #2b1d00;
+}
+.badge--PENDIENTE {
+  background: #fff4d6;
+  color: #6b4d00;
+}
+.badge--CONFIRMADO {
+  background: var(--color-exito-fondo);
+  color: var(--color-exito);
+}
+.badge--CANCELADO {
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+}
+
+/* Tablas */
+.tabla-scroll {
+  overflow-x: auto;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--color-borde);
+  white-space: nowrap;
+}
+th {
+  background: #eef3ef;
+}
+td.numero,
+th.numero {
+  text-align: right;
+}
+
+pre {
+  background: #1d2320;
+  color: #e6f2ec;
+  padding: 1rem;
+  border-radius: var(--radio);
+  overflow-x: auto;
+  font-size: 0.85rem;
+}
+
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
