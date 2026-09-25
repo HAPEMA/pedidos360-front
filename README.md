@@ -42,22 +42,34 @@ src/
 > Los guards y el interceptor **no son seguridad**: solo mejoran la experiencia. La protección real
 > está en API Gateway (authorizer de Cognito) y en Spring (validación del JWT, scopes y grupo ADMIN).
 
-## 1. Reemplazar los placeholders
+## 1. Configuración
 
-Edita **los dos** archivos de `src/environments/`:
+Los valores están en **los dos** archivos de `src/environments/` (ninguno es secreto: el App Client es
+público, sin client secret, y el flujo usa PKCE):
 
-- `environment.development.ts` → se usa con `ng serve` (redirect `http://localhost:4200`).
-- `environment.ts` → se usa en el build de producción (redirect `https://REEMPLAZAR_CLOUDFRONT`).
+- `environment.development.ts` → se usa con `ng serve`.
+- `environment.ts` → se usa en el build de producción (`npm run build`).
 
-| Placeholder                          | De dónde sale                                                                                           | Ejemplo                                                          |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `us-east-1_REEMPLAZAR_USER_POOL_ID`  | Cognito → User pools → *tu pool* → **User pool ID**                                                     | `us-east-1_AbCdEf123`                                            |
-| `REEMPLAZAR_CLIENT_ID`               | Cognito → *tu pool* → App integration → App clients → **Client ID** (app client **público, sin secreto**) | `4k2j3h5g6f7d8s9a0p1o2i3u4y`                                     |
-| `REEMPLAZAR_DOMINIO.auth.us-east-1.amazoncognito.com` | Cognito → *tu pool* → Branding → **Domain** (sin `https://`)                           | `pedidos360-demo.auth.us-east-1.amazoncognito.com`               |
-| `REEMPLAZAR_API_ID`                  | API Gateway → *tu API* → Stages → `prod` → **Invoke URL**                                               | `https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com/prod/api` |
-| `REEMPLAZAR_CLOUDFRONT`              | CloudFront → *tu distribución* → **Distribution domain name**                                           | `https://d111111abcdef8.cloudfront.net`                          |
+| Clave                  | Valor                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| Región                 | `us-east-1`                                                                    |
+| `cognito.userPoolId`   | `us-east-1_yJTuOqej9`                                                          |
+| `cognito.clientId`     | `55g18pciai9kmgp5818ta6ur28`                                                   |
+| `cognito.domain`       | `us-east-1yjtuoqej9.auth.us-east-1.amazoncognito.com` (sin `https://`, así lo pide Amplify) |
+| Issuer                 | `https://cognito-idp.us-east-1.amazonaws.com/us-east-1_yJTuOqej9`             |
+| `cognito.redirect`     | desarrollo: `http://localhost:4200` · producción: `https://REEMPLAZAR_CLOUDFRONT` (pendiente) |
+| `apiUrl`               | `https://psyypn7f53.execute-api.us-east-1.amazonaws.com/prod/api` (API Gateway `psyypn7f53`, stage `prod`)       |
+| `scopes`               | `openid email profile pedidos360-api/read pedidos360-api/write`               |
 
-Los `scopes` ya vienen configurados: `openid`, `email`, `profile`, `pedidos360-api/read`, `pedidos360-api/write`.
+`main.ts` (Amplify), `SesionService` (login, registro con `/signup`, logout) y el interceptor leen todo
+desde `environment`; no hay valores escritos a mano en el código.
+
+### Pendientes
+
+- [x] **`apiUrl`**: API Gateway creado (`psyypn7f53`, stage `prod`) → `https://psyypn7f53.execute-api.us-east-1.amazonaws.com/prod/api`.
+- [ ] **Redirect de producción**: tras crear CloudFront, reemplazar `https://REEMPLAZAR_CLOUDFRONT` en
+      `environment.ts` por `https://<distribution domain name>` (sin `/` final) y agregar esa URL en el
+      App Client de Cognito (callback y sign-out) y en `FRONT_ORIGIN` de ambos microservicios.
 
 Configuración que tiene que coincidir en AWS:
 
