@@ -7,7 +7,8 @@ Pedidos360 es una tienda de fauna: el usuario busca una especie por su nombre en
 - **Angular 22** standalone (signals, `@if`/`@for`, rutas con `loadComponent`), sin SSR.
 - **Identidad:** Amazon Cognito Managed Login con OAuth 2.0 **Authorization Code + PKCE**, gestionado por **AWS Amplify 6**.
 - **API:** AWS API Gateway (REST) → `ms-catalogo` y `ms-pedidos` (Spring Boot), que validan el access token.
-- **Despliegue:** build estático en **S3** detrás de **CloudFront** (HTTPS).
+- **Despliegue:** build estático publicado en **S3** y servido por su **endpoint REST HTTPS**
+  (`https://pedidos360-front-hapema.s3.us-east-1.amazonaws.com/index.html`), con **rutas hash** (`#/tienda`). El AWS Academy Learner Lab no permite CloudFront.
 
 ## Estructura
 
@@ -57,7 +58,7 @@ público, sin client secret, y el flujo usa PKCE):
 | `cognito.clientId`     | `55g18pciai9kmgp5818ta6ur28`                                                   |
 | `cognito.domain`       | `us-east-1yjtuoqej9.auth.us-east-1.amazoncognito.com` (sin `https://`, así lo pide Amplify) |
 | Issuer                 | `https://cognito-idp.us-east-1.amazonaws.com/us-east-1_yJTuOqej9`             |
-| `cognito.redirect`     | desarrollo: `http://localhost:4200` · producción: `https://REEMPLAZAR_CLOUDFRONT` (pendiente) |
+| `cognito.redirect`     | desarrollo: `http://localhost:4200` · producción: `https://pedidos360-front-hapema.s3.us-east-1.amazonaws.com/index.html` |
 | `apiUrl`               | `https://psyypn7f53.execute-api.us-east-1.amazonaws.com/prod/api` (API Gateway `psyypn7f53`, stage `prod`)       |
 | `scopes`               | `openid email profile pedidos360-api/read pedidos360-api/write`               |
 
@@ -67,16 +68,16 @@ desde `environment`; no hay valores escritos a mano en el código.
 ### Pendientes
 
 - [x] **`apiUrl`**: API Gateway creado (`psyypn7f53`, stage `prod`) → `https://psyypn7f53.execute-api.us-east-1.amazonaws.com/prod/api`.
-- [ ] **Redirect de producción**: tras crear CloudFront, reemplazar `https://REEMPLAZAR_CLOUDFRONT` en
-      `environment.ts` por `https://<distribution domain name>` (sin `/` final) y agregar esa URL en el
-      App Client de Cognito (callback y sign-out) y en `FRONT_ORIGIN` de ambos microservicios.
+- [x] **Redirect de producción**: `https://pedidos360-front-hapema.s3.us-east-1.amazonaws.com/index.html` (endpoint REST HTTPS de S3).
+      Debe estar en el App Client de Cognito (callback y sign-out) y su origen
+      (`https://pedidos360-front-hapema.s3.us-east-1.amazonaws.com`) en `FRONT_ORIGIN` de ambos microservicios.
 
 Configuración que tiene que coincidir en AWS:
 
 - **App client de Cognito:** flujo *Authorization code grant*, los 5 scopes anteriores habilitados,
   y en **Allowed callback URLs** y **Allowed sign-out URLs** exactamente `http://localhost:4200` y
-  `https://<tu-cloudfront>` (sin `/` final, igual que en los environments).
-- **CORS en API Gateway:** permitir el origen `http://localhost:4200` y el de CloudFront, el header
+  `https://pedidos360-front-hapema.s3.us-east-1.amazonaws.com/index.html` (exactamente igual que en los environments).
+- **CORS en API Gateway:** permitir los orígenes `http://localhost:4200` y `https://pedidos360-front-hapema.s3.us-east-1.amazonaws.com`, el header
   `Authorization` y los métodos `GET, POST, DELETE, OPTIONS`. Agrega también las cabeceras CORS en las
   **Gateway Responses** `DEFAULT_4XX`/`DEFAULT_5XX`; si no, el navegador oculta el 401 y la app muestra
   "No se pudo conectar con la API (revisa CORS o tu conexión)".
@@ -91,16 +92,29 @@ npm start            # ng serve → http://localhost:4200
 npm test             # ng test (Vitest)
 ```
 
-## 3. Build y despliegue en S3 + CloudFront
+## 3. Build y despliegue en S3 (endpoint REST HTTPS, rutas hash)
+
+El Learner Lab de AWS Academy no permite crear distribuciones de CloudFront, y el *static website
+hosting* de S3 solo sirve HTTP (Cognito exige HTTPS en las callback URLs salvo `localhost`). Por eso el
+front se sirve directamente desde el **endpoint REST HTTPS de S3**:
+
+```
+https://pedidos360-front-hapema.s3.us-east-1.amazonaws.com/index.html
+```
+
+Ese endpoint no tiene documento de error ni reescritura a `index.html`: una recarga en `/tienda`
+daría `404`. Por eso el router usa **rutas hash** (`provideRouter(routes, withHashLocation())`): las
+URLs quedan como `.../index.html#/tienda`, el navegador siempre pide `index.html` y Angular resuelve la
+ruta desde el `#`. Los enlaces internos usan `routerLink` (nunca `href="/..."`) para que generen el `#`.
 
 ```bash
 npm run build        # producción: usa src/environments/environment.ts
-aws s3 sync dist/pedidos360-front/browser s3://BUCKET --delete
-aws cloudfront create-invalidation --distribution-id DISTRIBUTION_ID --paths "/*"
+aws s3 sync dist/pedidos360-front/browser s3://pedidos360-front-hapema --delete
 ```
 
-Como es una SPA, configura en CloudFront **Error pages** para que los códigos `403` y `404` respondan
-`/index.html` con código `200` (así funcionan las recargas en `/tienda`, `/admin`, etc.).
+El bucket necesita *Block Public Access* desactivado y una bucket policy que permita `s3:GetObject`
+público sobre `arn:aws:s3:::pedidos360-front-hapema/*`. Al volver de Cognito la URL es
+`.../index.html?code=...&state=...`; Amplify canjea el code y la app navega a `#/tienda`.
 
 ## 4. Evidencia para la demo (DevTools → Network)
 

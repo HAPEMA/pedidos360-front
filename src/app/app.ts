@@ -15,6 +15,12 @@ export class App {
     void this.sesion.cerrarSesion();
   }
 
+  /** Con rutas hash, "#contenido" se interpretaría como ruta: se enfoca <main> a mano. */
+  protected saltarAlContenido(evento: Event): void {
+    evento.preventDefault();
+    document.getElementById('contenido')?.focus();
+  }
+
   protected iniciarSesion(): void {
     void this.sesion.iniciarSesion();
   }
