@@ -75,3 +75,22 @@ export type DatosFicha = Pick<
 
 export const CANTIDAD_MINIMA = 1;
 export const CANTIDAD_MAXIMA = 5;
+
+export type TipoNotificacion = 'PEDIDO_CREADO' | 'ANIMAL_ASIGNADO';
+
+/** GET /notificaciones y respuesta de PATCH /notificaciones/{id}/leida (solo las del usuario autenticado). */
+export interface NotificacionResponse {
+  id: number;
+  tipo: TipoNotificacion;
+  mensaje: string;
+  /** TODO: hoy el backend envía el id del pedido; pasará a ser el de la adopción. */
+  adopcionId: number | null;
+  leida: boolean;
+  /** Fecha ISO-8601 */
+  creadaEn: string;
+}
+
+/** GET /notificaciones/no-leidas/count */
+export interface ContadorNoLeidas {
+  count: number;
+}

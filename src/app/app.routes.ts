@@ -27,6 +27,13 @@ export const routes: Routes = [
     loadComponent: () => import('./paginas/mis-pedidos/mis-pedidos').then((m) => m.MisPedidos),
   },
   {
+    path: 'notificaciones',
+    title: 'Pedidos360 · Notificaciones',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./paginas/notificaciones/notificaciones').then((m) => m.Notificaciones),
+  },
+  {
     path: 'admin',
     title: 'Pedidos360 · Administración',
     canActivate: [authGuard, adminGuard],
