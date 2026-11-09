@@ -139,3 +139,13 @@ público sobre `arn:aws:s3:::pedidos360-front-hapema/*`. Al volver de Cognito la
   directo) y el canje se hace con PKCE.
 - Los tokens los guarda Amplify en `localStorage` y `fetchAuthSession` los renueva con el refresh token
   cuando expiran.
+
+<!-- rabbitmq-docker -->
+## Notificaciones (añadido)
+
+- `NotificacionesService` (`src/app/core`) consume `${environment.apiUrl}/notificaciones` (`GET`, `PATCH /{id}/leida`, `GET /no-leidas/count`);
+  el `authInterceptor` adjunta el Bearer. Requiere que API Gateway enrute `/api/notificaciones/*` hacia ms-notificaciones.
+- Página `/notificaciones` (protegida con `authGuard`) con lista, "marcar como leída", estado vacío y de error.
+- El navbar muestra el contador de no leídas y lo refresca por polling cada 30 s (`INTERVALO_CONTADOR_MS`) mientras hay sesión.
+- **Compilar / probar:** `npm ci`, `npm run build`, `npm test -- --watch=false`; **ejecutar:** `npm start` (http://localhost:4200).
+- Convenciones: componentes standalone con rutas lazy (no hay `NgModule`), señales para el estado, estilos globales en `src/styles.css`.
