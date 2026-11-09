@@ -54,12 +54,12 @@ público, sin client secret, y el flujo usa PKCE):
 | Clave                  | Valor                                                                          |
 | ---------------------- | ------------------------------------------------------------------------------ |
 | Región                 | `us-east-1`                                                                    |
-| `cognito.userPoolId`   | `us-east-1_yJTuOqej9`                                                          |
-| `cognito.clientId`     | `55g18pciai9kmgp5818ta6ur28`                                                   |
-| `cognito.domain`       | `us-east-1yjtuoqej9.auth.us-east-1.amazoncognito.com` (sin `https://`, así lo pide Amplify) |
-| Issuer                 | `https://cognito-idp.us-east-1.amazonaws.com/us-east-1_yJTuOqej9`             |
+| `cognito.userPoolId`   | `<USER_POOL_ID>`                                                          |
+| `cognito.clientId`     | `<APP_CLIENT_ID>`                                                   |
+| `cognito.domain`       | `<COGNITO_DOMAIN>.auth.<region>.amazoncognito.com` (sin `https://`, así lo pide Amplify) |
+| Issuer                 | `https://cognito-idp.us-east-1.amazonaws.com/<USER_POOL_ID>`             |
 | `cognito.redirect`     | desarrollo: `http://localhost:4200` · producción: `https://pedidos360-front-hapema.s3.us-east-1.amazonaws.com/index.html` |
-| `apiUrl`               | `https://psyypn7f53.execute-api.us-east-1.amazonaws.com/prod/api` (API Gateway `psyypn7f53`, stage `prod`)       |
+| `apiUrl`               | `https://<API_ID>.execute-api.us-east-1.amazonaws.com/prod/api` (API Gateway `<API_ID>`, stage `prod`)       |
 | `scopes`               | `openid email profile pedidos360-api/read pedidos360-api/write`               |
 
 `main.ts` (Amplify), `SesionService` (login, registro con `/signup`, logout) y el interceptor leen todo
@@ -67,7 +67,7 @@ desde `environment`; no hay valores escritos a mano en el código.
 
 ### Pendientes
 
-- [x] **`apiUrl`**: API Gateway creado (`psyypn7f53`, stage `prod`) → `https://psyypn7f53.execute-api.us-east-1.amazonaws.com/prod/api`.
+- [x] **`apiUrl`**: API Gateway creado (`<API_ID>`, stage `prod`) → `https://<API_ID>.execute-api.us-east-1.amazonaws.com/prod/api`.
 - [x] **Redirect de producción**: `https://pedidos360-front-hapema.s3.us-east-1.amazonaws.com/index.html` (endpoint REST HTTPS de S3).
       Debe estar en el App Client de Cognito (callback y sign-out) y su origen
       (`https://pedidos360-front-hapema.s3.us-east-1.amazonaws.com`) en `FRONT_ORIGIN` de ambos microservicios.
