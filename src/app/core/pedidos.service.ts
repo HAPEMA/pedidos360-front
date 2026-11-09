@@ -19,6 +19,16 @@ export class PedidosService {
     return this.http.post<PedidoResponse>(this.base, body);
   }
 
+  /** PENDIENTE → ASIGNADO. Solo el dueño del pedido o un ADMIN; 409 si el estado no corresponde. */
+  asignar(id: number): Observable<PedidoResponse> {
+    return this.http.post<PedidoResponse>(`${this.base}/${id}/asignar`, null);
+  }
+
+  /** ASIGNADO → CONFIRMADO (genera el ticket). Solo el dueño o un ADMIN; 409 si no está asignado. */
+  confirmar(id: number): Observable<PedidoResponse> {
+    return this.http.post<PedidoResponse>(`${this.base}/${id}/confirmar`, null);
+  }
+
   /** Solo ADMIN. Responde 204. */
   eliminar(id: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);

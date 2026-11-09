@@ -225,6 +225,10 @@ select {
   background: #fff4d6;
   color: #6b4d00;
 }
+.badge--ASIGNADO {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
 .badge--CONFIRMADO {
   background: var(--color-exito-fondo);
   color: var(--color-exito);

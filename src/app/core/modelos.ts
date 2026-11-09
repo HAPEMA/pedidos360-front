@@ -37,7 +37,7 @@ export interface PublicarEspecieRequest {
   stock: number;
 }
 
-export type EstadoPedido = 'PENDIENTE' | 'CONFIRMADO' | 'CANCELADO';
+export type EstadoPedido = 'PENDIENTE' | 'ASIGNADO' | 'CONFIRMADO' | 'CANCELADO';
 
 /** GET /pedidos y respuesta de POST /pedidos */
 export interface PedidoResponse {
