@@ -94,3 +94,44 @@ export interface NotificacionResponse {
 export interface ContadorNoLeidas {
   count: number;
 }
+
+/** ms-analitica: vista del estado actual (tópico compactado) y actividad (tópico de eventos). */
+export interface PanelAnalitica {
+  estado: {
+    pedidos: number;
+    porEstado: Record<string, number>;
+    ejemplaresPorEspecie: Record<string, number>;
+    montoConfirmado: number;
+    montoEnCurso: number;
+  };
+  actividad: {
+    desde: string;
+    procesados: number;
+    duplicados: number;
+    porTipo: Record<string, number>;
+    porParticion: Record<string, number>;
+  };
+}
+
+export interface EventoAnalitica {
+  tipo: string;
+  pedidoId: number;
+  especieNombre: string | null;
+  cantidad: number | null;
+  total: number | null;
+  ocurridoEn: string;
+  procesadoEn: string;
+  latenciaMs: number;
+  particion: number;
+  offset: number;
+  consumidor: string;
+}
+
+export interface MensajeFallido {
+  topicoOrigen: string | null;
+  causa: string | null;
+  payload: string | null;
+  particion: number;
+  offset: number;
+  recibidoEn: string;
+}

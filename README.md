@@ -149,3 +149,10 @@ público sobre `arn:aws:s3:::pedidos360-front-hapema/*`. Al volver de Cognito la
 - El navbar muestra el contador de no leídas y lo refresca por polling cada 30 s (`INTERVALO_CONTADOR_MS`) mientras hay sesión.
 - **Compilar / probar:** `npm ci`, `npm run build`, `npm test -- --watch=false`; **ejecutar:** `npm start` (http://localhost:4200).
 - Convenciones: componentes standalone con rutas lazy (no hay `NgModule`), señales para el estado, estilos globales en `src/styles.css`.
+
+## Analítica en tiempo real (Kafka)
+
+- Página `/analitica` (sesión + grupo `ADMIN`): estado actual de los pedidos, consumo por partición, últimos eventos y mensajes con error.
+- `AnaliticaService` consulta `${environment.apiUrl}/analitica/{resumen,eventos,errores}` cada 3 s. Requiere que API Gateway enrute
+  `/api/analitica/*` hacia ms-analitica.
+

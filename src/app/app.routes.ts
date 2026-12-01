@@ -40,6 +40,12 @@ export const routes: Routes = [
     loadComponent: () => import('./paginas/admin/admin').then((m) => m.Admin),
   },
   {
+    path: 'analitica',
+    title: 'Pedidos360 · Analítica',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () => import('./paginas/analitica/analitica').then((m) => m.Analitica),
+  },
+  {
     path: 'sesion',
     title: 'Pedidos360 · Mi sesión',
     canActivate: [authGuard],
